@@ -199,4 +199,70 @@ function getActiveStudentsCountQuery($koneksi, $ta_id = null) {
                 WHERE k.kelas_ta = '$ta_id' AND s.siswa_status = 'aktif'";
     }
 }
+
+/**
+ * Parse ta_nama like "2025/2026" into Juli–Juni date range.
+ * @return array{start:string,end:string}|false
+ */
+function getAcademicYearDateRange($ta_nama) {
+    $ta_nama = trim((string)$ta_nama);
+    if (!preg_match('/^(\d{4})\s*\/\s*(\d{4})$/', $ta_nama, $m)) {
+        return false;
+    }
+    $y1 = (int)$m[1];
+    $y2 = (int)$m[2];
+    return array(
+        'start' => sprintf('%04d-07-01', $y1),
+        'end'   => sprintf('%04d-06-30', $y2),
+    );
+}
+
+/**
+ * SQL AND-fragment: row matches TA if date in range OR siswa has kelas in that TA.
+ */
+function buildBkTaFilterSqlWithRangeEscaped($date_expr, $siswa_id_expr, $start, $end, $ta_id) {
+    $ta_id = (int)$ta_id;
+    $start = preg_replace('/[^0-9\-]/', '', $start);
+    $end = preg_replace('/[^0-9\-]/', '', $end);
+    return " AND (
+        ($date_expr >= '$start' AND $date_expr <= '$end')
+        OR $siswa_id_expr IN (
+            SELECT ks.ks_siswa FROM kelas_siswa ks
+            INNER JOIN kelas kta ON ks.ks_kelas = kta.kelas_id
+            WHERE kta.kelas_ta = '$ta_id'
+        )
+    )";
+}
+
+/**
+ * Resolve filter from GET: missing key => active ta_id; 'all' => null; else int.
+ * @return int|null null means semua tahun
+ */
+function resolveTaFilterFromRequest($koneksi, $get_key = 'ta_filter') {
+    if (!isset($_GET[$get_key])) {
+        $row = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT ta_id FROM ta WHERE ta_status=1 LIMIT 1"));
+        return $row ? (int)$row['ta_id'] : null;
+    }
+    $v = $_GET[$get_key];
+    if ($v === 'all') {
+        return null;
+    }
+    return (int)$v;
+}
+
+/**
+ * HTML options for TA filter. $selected: int|null|'all' — null/all => Semua selected.
+ */
+function renderTaFilterOptions($koneksi, $selected) {
+    $html = '';
+    $all_sel = ($selected === null || $selected === 'all') ? " selected" : '';
+    $html .= "<option value=\"all\"$all_sel>-- Semua Tahun Ajaran --</option>";
+    $q = mysqli_query($koneksi, "SELECT * FROM ta ORDER BY ta_id DESC");
+    while ($ta = mysqli_fetch_assoc($q)) {
+        $sel = (is_int($selected) || ctype_digit((string)$selected)) && (int)$selected === (int)$ta['ta_id'] ? ' selected' : '';
+        $aktif = ((int)$ta['ta_status'] === 1) ? ' (Aktif)' : '';
+        $html .= '<option value="'.(int)$ta['ta_id'].'"'.$sel.'>'.htmlspecialchars($ta['ta_nama']).$aktif.'</option>';
+    }
+    return $html;
+}
 ?>
