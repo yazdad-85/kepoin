@@ -1,0 +1,14 @@
+koneksi.php
+.env
+.env.*
+*.ini
+/vendor/
+/uploads/
+/backup/
+/gambar/
+.DS_Store
+.idea/
+.vscode/
+*.log
+.user.ini
+.well-known/
