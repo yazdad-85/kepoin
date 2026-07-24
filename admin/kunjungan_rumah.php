@@ -1,6 +1,19 @@
 <?php 
 include 'header_dynamic.php';
 include 'alert_helper.php';
+include_once 'functions_academic_year.php';
+
+$ta_filter = resolveTaFilterFromRequest($koneksi, 'ta_filter');
+$ta_range = null;
+if ($ta_filter !== null) {
+    $ta_row = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT ta_nama FROM ta WHERE ta_id = '".(int)$ta_filter."'"));
+    if ($ta_row) {
+        $range = getAcademicYearDateRange($ta_row['ta_nama']);
+        if ($range) {
+            $ta_range = $range;
+        }
+    }
+}
 ?>
 
 <!-- Content Wrapper. Contains page content -->
@@ -59,6 +72,28 @@ include 'alert_helper.php';
             </div>
           </div>
           
+          <!-- Filter Tahun Ajaran -->
+          <div class="box-body">
+            <form method="GET" action="">
+              <div class="row">
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Tahun Ajaran:</label>
+                    <select name="ta_filter" class="form-control" onchange="this.form.submit()">
+                      <?php echo renderTaFilterOptions($koneksi, $ta_filter); ?>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>&nbsp;</label><br>
+                    <a href="kunjungan_rumah.php" class="btn btn-default btn-sm"><i class="fa fa-refresh"></i> Reset Filter</a>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+
           <!-- Filter dan Pencarian -->
           <div class="box-body">
             <div class="row">
@@ -136,7 +171,11 @@ include 'alert_helper.php';
                            FROM kunjungan_rumah k 
                            LEFT JOIN siswa s ON k.siswa_id = s.siswa_id 
                            LEFT JOIN user u ON k.petugas_bk_id = u.user_id 
-                           ORDER BY k.created_at DESC";
+                           WHERE 1=1";
+                  if ($ta_filter !== null && $ta_range !== null) {
+                    $query .= buildBkTaFilterSqlWithRangeEscaped('k.tanggal_kunjungan', 'k.siswa_id', $ta_range['start'], $ta_range['end'], (int)$ta_filter);
+                  }
+                  $query .= " ORDER BY k.created_at DESC";
                   $result = mysqli_query($koneksi, $query);
                   
                   if(mysqli_num_rows($result) > 0) {

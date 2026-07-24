@@ -1,4 +1,19 @@
-<?php include 'header_dynamic.php'; ?>
+<?php 
+include 'header_dynamic.php';
+include_once 'functions_academic_year.php';
+
+$ta_filter = resolveTaFilterFromRequest($koneksi, 'ta_filter');
+$ta_range = null;
+if ($ta_filter !== null) {
+    $ta_row = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT ta_nama FROM ta WHERE ta_id = '".(int)$ta_filter."'"));
+    if ($ta_row) {
+        $range = getAcademicYearDateRange($ta_row['ta_nama']);
+        if ($range) {
+            $ta_range = $range;
+        }
+    }
+}
+?>
 
 <div class="content-wrapper">
   <section class="content-header">
@@ -74,6 +89,14 @@
                 </div>
                 <div class="col-md-2">
                   <div class="form-group">
+                    <label>Tahun Ajaran:</label>
+                    <select name="ta_filter" class="form-control">
+                      <?php echo renderTaFilterOptions($koneksi, $ta_filter); ?>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-2">
+                  <div class="form-group">
                     <label>&nbsp;</label>
                     <button type="submit" class="btn btn-info btn-block">
                       <i class="fa fa-search"></i> Filter
@@ -127,6 +150,23 @@
                   }
                   
                   $where_clause = !empty($where_conditions) ? "WHERE " . implode(" AND ", $where_conditions) : "";
+                  
+                  if ($ta_filter !== null && $ta_range !== null) {
+                      $tid = (int)$ta_filter;
+                      $start = $ta_range['start'];
+                      $end = $ta_range['end'];
+                      $ta_sql = "(
+                          (l.tanggal_pelaksanaan >= '$start' AND l.tanggal_pelaksanaan <= '$end')
+                          OR l.kelas_id IN (SELECT kelas_id FROM kelas WHERE kelas_ta='$tid')
+                          OR l.layanan_id IN (
+                              SELECT lbp.layanan_id FROM layanan_bk_peserta lbp
+                              INNER JOIN kelas_siswa ks ON lbp.siswa_id = ks.ks_siswa
+                              INNER JOIN kelas k2 ON ks.ks_kelas = k2.kelas_id
+                              WHERE k2.kelas_ta='$tid'
+                          )
+                      )";
+                      $where_clause = ($where_clause === '') ? "WHERE $ta_sql" : "$where_clause AND $ta_sql";
+                  }
                   
                   $query = "SELECT l.*, k.kelas_nama, u.user_nama, u2.user_nama as dibuat_oleh_nama, u2.user_level as dibuat_oleh_level
                            FROM layanan_bk l 

@@ -1,14 +1,32 @@
 <?php 
 include 'header_dynamic.php';
+include_once 'functions_academic_year.php';
+
+$ta_filter = resolveTaFilterFromRequest($koneksi, 'ta_filter');
+$ta_range = null;
+if ($ta_filter !== null) {
+    $ta_row = mysqli_fetch_assoc(mysqli_query($koneksi, "SELECT ta_nama FROM ta WHERE ta_id = '".(int)$ta_filter."'"));
+    if ($ta_row) {
+        $range = getAcademicYearDateRange($ta_row['ta_nama']);
+        if ($range) {
+            $ta_range = $range;
+        }
+    }
+}
 
 // Ambil data jurnal dengan informasi kasus dan siswa
+// Filter tahun ajaran: tanggal konseling dalam rentang TA, ATAU siswa (via kasus) terdaftar di kelas TA tsb
 $query_jurnal = "SELECT j.jurnal_id, j.kasus_id, j.tanggal_konseling, j.bentuk_layanan, j.uraian_sesi, j.analisis_diagnosis, j.tindakan_intervensi, j.rencana_tindak_lanjut, j.lampiran_file, j.created_at,
                  k.kasus_kode, k.judul_kasus, k.status_kasus, s.siswa_nama, s.siswa_nis, g.nama_guru_bk
                  FROM jurnal_kasus j
                  LEFT JOIN kasus_siswa k ON j.kasus_id = k.kasus_id
                  LEFT JOIN siswa s ON k.siswa_id = s.siswa_id
                  LEFT JOIN guru_bk g ON k.guru_bk_id = g.guru_bk_id
-                 ORDER BY j.tanggal_konseling DESC, j.created_at DESC";
+                 WHERE 1=1";
+if ($ta_filter !== null && $ta_range !== null) {
+    $query_jurnal .= buildBkTaFilterSqlWithRangeEscaped('j.tanggal_konseling', 'k.siswa_id', $ta_range['start'], $ta_range['end'], (int)$ta_filter);
+}
+$query_jurnal .= " ORDER BY j.tanggal_konseling DESC, j.created_at DESC";
 
 $result_jurnal = mysqli_query($koneksi, $query_jurnal);
 ?>
@@ -108,6 +126,28 @@ $result_jurnal = mysqli_query($koneksi, $query_jurnal);
                 <i class="fa fa-plus"></i> Tambah Jurnal Baru
               </a>
             </div>
+          </div>
+
+          <!-- Filter Tahun Ajaran -->
+          <div class="box-body">
+            <form method="GET" action="">
+              <div class="row">
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Tahun Ajaran:</label>
+                    <select name="ta_filter" class="form-control" onchange="this.form.submit()">
+                      <?php echo renderTaFilterOptions($koneksi, $ta_filter); ?>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>&nbsp;</label><br>
+                    <a href="jurnal.php" class="btn btn-default btn-sm"><i class="fa fa-refresh"></i> Reset Filter</a>
+                  </div>
+                </div>
+              </div>
+            </form>
           </div>
           
           <div class="box-body">
