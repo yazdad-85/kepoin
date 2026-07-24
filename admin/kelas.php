@@ -46,6 +46,7 @@
           <div class="box-header">
             <h3 class="box-title">Data Kelas</h3>
             <div class="btn-group pull-right">
+              <a href="kelas_naik.php" class="btn btn-success btn-sm"><i class="fa fa-level-up"></i> &nbsp; Naik Kelas</a>
               <a href="kelas_tambah.php" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> &nbsp Tambah Kelas</a>              
             </div>
           </div>
