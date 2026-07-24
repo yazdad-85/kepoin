@@ -12,3 +12,4 @@ koneksi.php
 *.log
 .user.ini
 .well-known/
+.worktrees/
