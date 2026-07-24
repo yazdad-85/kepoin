@@ -1,4 +1,8 @@
-<?php include 'header_dynamic.php'; ?>
+<?php
+include 'header_dynamic.php';
+include_once 'functions_academic_year.php';
+$ta_filter = resolveTaFilterFromRequest($koneksi, 'ta_filter');
+?>
 
 <div class="content-wrapper">
 
@@ -39,24 +43,7 @@
                   <div class="form-group">
                     <label>Tahun Ajaran:</label>
                     <select name="ta_filter" class="form-control" onchange="this.form.submit()">
-                      <option value="">-- Semua Tahun Ajaran --</option>
-                      <?php
-                      // Ambil tahun ajaran aktif untuk default
-                      $ta_active_query = mysqli_query($koneksi, "SELECT ta_id FROM ta WHERE ta_status = 1");
-                      $ta_active_data = mysqli_fetch_array($ta_active_query);
-                      $default_ta = $ta_active_data['ta_id'];
-                      
-                      $ta_query = mysqli_query($koneksi, "SELECT * FROM ta ORDER BY ta_id DESC");
-                      while($ta = mysqli_fetch_array($ta_query)){
-                        // Default ke tahun ajaran aktif jika tidak ada filter
-                        if(!isset($_GET['ta_filter']) || empty($_GET['ta_filter'])){
-                          $selected = ($ta['ta_id'] == $default_ta) ? 'selected' : '';
-                        } else {
-                          $selected = ($_GET['ta_filter'] == $ta['ta_id']) ? 'selected' : '';
-                        }
-                        echo "<option value='".$ta['ta_id']."' $selected>".$ta['ta_nama']."</option>";
-                      }
-                      ?>
+                      <?php echo renderTaFilterOptions($koneksi, $ta_filter); ?>
                     </select>
                   </div>
                 </div>
@@ -95,15 +82,9 @@
             ?>
             
             <?php 
-            // Tentukan tahun ajaran yang akan ditampilkan
-            if(isset($_GET['ta_filter']) && !empty($_GET['ta_filter'])){
-              $ta_filter = $_GET['ta_filter'];
-              $ta_selected = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM ta WHERE ta_id = '$_GET[ta_filter]'"));
-            } else {
-              // Default ke tahun ajaran aktif
-              $ta_active = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM ta WHERE ta_status = 1"));
-              $ta_filter = $ta_active['ta_id'];
-              $ta_selected = $ta_active;
+            $ta_selected = null;
+            if ($ta_filter !== null) {
+              $ta_selected = mysqli_fetch_array(mysqli_query($koneksi, "SELECT * FROM ta WHERE ta_id = '".(int)$ta_filter."'"));
             }
             
             // Pagination settings
@@ -111,10 +92,16 @@
             $current_page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
             if($current_page < 1) $current_page = 1;
             
+            $where_ta = '';
+            if ($ta_filter !== null) {
+              $tid = (int)$ta_filter;
+              $where_ta = " AND k.kelas_ta = '$tid' ";
+            }
+            
             // Hitung total data berdasarkan filter
             $count_query = "SELECT COUNT(*) as total FROM input_prestasi ip 
                            JOIN kelas k ON ip.kelas = k.kelas_id 
-                           WHERE k.kelas_ta = '$ta_filter'";
+                           WHERE 1=1 $where_ta";
             $count_result = mysqli_fetch_array(mysqli_query($koneksi, $count_query));
             $total_data = $count_result['total'];
             
@@ -125,10 +112,10 @@
             
             <div class="alert alert-info">
               <i class="fa fa-info-circle"></i> 
-              <?php if(isset($_GET['ta_filter']) && !empty($_GET['ta_filter'])): ?>
-                Menampilkan <strong><?php echo $total_data; ?></strong> data prestasi untuk tahun ajaran: <strong><?php echo $ta_selected['ta_nama']; ?></strong>
+              <?php if ($ta_filter === null): ?>
+                Menampilkan <strong><?php echo $total_data; ?></strong> data prestasi untuk <strong>semua tahun ajaran</strong>
               <?php else: ?>
-                Menampilkan <strong><?php echo $total_data; ?></strong> data prestasi untuk tahun ajaran aktif: <strong><?php echo $ta_selected['ta_nama']; ?></strong>
+                Menampilkan <strong><?php echo $total_data; ?></strong> data prestasi untuk tahun ajaran: <strong><?php echo $ta_selected['ta_nama']; ?></strong>
               <?php endif; ?>
               <br>
               <small>Halaman <?php echo $current_page; ?> dari <?php echo $total_pages; ?> | Data <?php echo $offset + 1; ?>-<?php echo min($offset + $per_page, $total_data); ?> dari <?php echo $total_data; ?></small>
@@ -153,6 +140,12 @@
                   <?php 
                   $no=1;
                   
+                  $where_ta_list = '';
+                  if ($ta_filter !== null) {
+                    $tid = (int)$ta_filter;
+                    $where_ta_list = " AND kelas_ta='$tid'";
+                  }
+                  
                   // Query dengan filter tahun ajaran dan pagination
                   $query = "SELECT * FROM siswa, prestasi, jurusan, input_prestasi, kelas, ta 
                             WHERE ta_id=kelas_ta 
@@ -160,7 +153,7 @@
                             AND input_prestasi.kelas=kelas_id 
                             AND input_prestasi.siswa=siswa_id 
                             AND input_prestasi.prestasi=prestasi_id 
-                            AND kelas_ta='$ta_filter'
+                            $where_ta_list
                             ORDER BY input_prestasi.id DESC
                             LIMIT $per_page OFFSET $offset";
                   
