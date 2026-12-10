@@ -125,7 +125,7 @@ while($s = mysqli_fetch_assoc($siswa_query)) {
 }
 
 // Hitung lebar kolom dinamis
-$page_width = 190; // Lebar halaman A4 dalam mm
+$page_width = 190; // Lebar area isi dalam mm (F4 215 mm - margin 2 x 12.5 mm)
 $col_no = 10; // Kolom No
 $col_prestasi = 20; // Kolom Prestasi
 $col_pelanggaran = 20; // Kolom Pelanggaran
@@ -157,7 +157,10 @@ if (empty($siswa_data)) {
 // echo "Debug - Total Width: " . ($col_no + $col_nama + $col_nis + $col_prestasi + $col_pelanggaran + $col_point + $col_status) . " mm<br>";
 
 // Buat PDF
-$pdf = new FPDF('P', 'mm', 'A4');
+// Kertas F4 (215 x 330 mm) agar raport muat dalam 1 halaman
+$pdf = new FPDF('P', 'mm', array(215, 330));
+// Margin kiri/kanan 12.5 mm: lebar isi tetap 190 mm seperti layout A4, posisi tetap di tengah
+$pdf->SetMargins(12.5, 10, 12.5);
 $pdf->AddPage();
 
 // Header dengan Logo
@@ -170,7 +173,7 @@ $logo_types = [IMAGETYPE_PNG => 'PNG', IMAGETYPE_JPEG => 'JPG', IMAGETYPE_GIF =>
 if ($logo_info && isset($logo_types[$logo_info[2]])) {
     // Tambahkan logo lebih ke atas (margin top lebih kecil)
     // Format diambil dari isi file, bukan ekstensi (mis. JPG yang dinamai .png)
-    $pdf->Image($logo_path, 85, 5, 30, 20, $logo_types[$logo_info[2]]); // x, y, width, height, type
+    $pdf->Image($logo_path, ($pdf->GetPageWidth() - 30) / 2, 5, 30, 20, $logo_types[$logo_info[2]]); // x, y, width, height, type
     $pdf->Ln(15); // Spasi setelah logo (dipadatkan)
 } else {
     // Jika logo tidak ada / tidak valid, tambahkan spasi saja
@@ -283,7 +286,7 @@ $pdf->Cell($col_pelanggaran, 6, $total_pelanggaran_kelas, 1, 0, 'C');
 $pdf->Cell($col_point, 6, ($total_prestasi_kelas - $total_pelanggaran_kelas), 1, 0, 'C');
 $pdf->Cell($col_status, 6, '', 1, 1, 'C');
 
-$pdf->Ln(130);
+$pdf->Ln(5);
 
 // Statistik Kelas
 $pdf->SetFont('Arial', 'B', 12);

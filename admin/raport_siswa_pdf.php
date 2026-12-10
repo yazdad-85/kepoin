@@ -138,7 +138,10 @@ while($pl = mysqli_fetch_assoc($pelanggaran_query)) {
 }
 
 // Buat PDF
-$pdf = new FPDF('P', 'mm', 'A4');
+// Kertas F4 (215 x 330 mm) agar raport muat dalam 1 halaman
+$pdf = new FPDF('P', 'mm', array(215, 330));
+// Margin kiri/kanan 12.5 mm: lebar isi tetap 190 mm seperti layout A4, posisi tetap di tengah
+$pdf->SetMargins(12.5, 10, 12.5);
 $pdf->AddPage();
 
 // Header dengan Logo
@@ -151,7 +154,7 @@ $logo_types = [IMAGETYPE_PNG => 'PNG', IMAGETYPE_JPEG => 'JPG', IMAGETYPE_GIF =>
 if ($logo_info && isset($logo_types[$logo_info[2]])) {
     // Tambahkan logo lebih ke atas (margin top lebih kecil)
     // Format diambil dari isi file, bukan ekstensi (mis. JPG yang dinamai .png)
-    $pdf->Image($logo_path, 85, 5, 30, 20, $logo_types[$logo_info[2]]); // x, y, width, height, type
+    $pdf->Image($logo_path, ($pdf->GetPageWidth() - 30) / 2, 5, 30, 20, $logo_types[$logo_info[2]]); // x, y, width, height, type
     $pdf->Ln(15); // Spasi setelah logo (dipadatkan)
 } else {
     // Jika logo tidak ada, tambahkan spasi
