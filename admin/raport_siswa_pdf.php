@@ -144,11 +144,14 @@ $pdf->AddPage();
 // Header dengan Logo
 $pdf->SetFont('Arial', 'B', 16);
 
-// Cek apakah logo ada dan bisa dibaca
+// Cek apakah logo ada dan benar-benar gambar yang valid (FPDF strict terhadap format)
 $logo_path = '../' . $config['logo_url'];
-if (file_exists($logo_path) && is_readable($logo_path)) {
+$logo_info = (file_exists($logo_path) && is_readable($logo_path)) ? @getimagesize($logo_path) : false;
+$logo_types = [IMAGETYPE_PNG => 'PNG', IMAGETYPE_JPEG => 'JPG', IMAGETYPE_GIF => 'GIF'];
+if ($logo_info && isset($logo_types[$logo_info[2]])) {
     // Tambahkan logo lebih ke atas (margin top lebih kecil)
-    $pdf->Image($logo_path, 85, 5, 30, 20); // x, y, width, height
+    // Format diambil dari isi file, bukan ekstensi (mis. JPG yang dinamai .png)
+    $pdf->Image($logo_path, 85, 5, 30, 20, $logo_types[$logo_info[2]]); // x, y, width, height, type
     $pdf->Ln(15); // Spasi setelah logo (dipadatkan)
 } else {
     // Jika logo tidak ada, tambahkan spasi
