@@ -137,11 +137,31 @@ while($pl = mysqli_fetch_assoc($pelanggaran_query)) {
     $total_pelanggaran += $pl['pelanggaran_point'];
 }
 
+// Padatkan layout bila baris data banyak agar lebih sering muat 1 halaman F4
+$total_rows = count($prestasi_data) + count($pelanggaran_data);
+if ($total_rows > 25) {
+    $row_h = 4.0;
+    $section_gap = 2;
+    $sig_gap = 6;
+    $footer_gap = 3;
+} elseif ($total_rows > 15) {
+    $row_h = 4.5;
+    $section_gap = 2;
+    $sig_gap = 8;
+    $footer_gap = 3;
+} else {
+    $row_h = 6;
+    $section_gap = 3;
+    $sig_gap = 12;
+    $footer_gap = 5;
+}
+
 // Buat PDF
 // Kertas F4 (215 x 330 mm) agar raport muat dalam 1 halaman
 $pdf = new FPDF('P', 'mm', array(215, 330));
 // Margin kiri/kanan 12.5 mm: lebar isi tetap 190 mm seperti layout A4, posisi tetap di tengah
 $pdf->SetMargins(12.5, 10, 12.5);
+$pdf->SetAutoPageBreak(true, 12);
 $pdf->AddPage();
 
 // Header dengan Logo
@@ -206,7 +226,7 @@ if ($use_date_filter && $tgl_dari && $tgl_sampai) {
     $pdf->Cell(0, 6, date('d-m-Y', strtotime($tgl_dari)) . ' s/d ' . date('d-m-Y', strtotime($tgl_sampai)), 0, 1, 'L');
 }
 
-$pdf->Ln(3);
+$pdf->Ln($section_gap);
 
 // Data Prestasi
 $pdf->SetFont('Arial', 'B', 12);
@@ -214,30 +234,30 @@ $pdf->Cell(0, 8, 'DATA PRESTASI', 0, 1, 'L');
 $pdf->SetFont('Arial', '', 10);
 
 if (!empty($prestasi_data)) {
-    $pdf->Cell(10, 6, 'No', 1, 0, 'C');
-    $pdf->Cell(80, 6, 'Nama Prestasi', 1, 0, 'C');
-    $pdf->Cell(20, 6, 'Point', 1, 0, 'C');
-    $pdf->Cell(30, 6, 'Tanggal', 1, 0, 'C');
-    $pdf->Cell(30, 6, 'Waktu', 1, 1, 'C');
+    $pdf->Cell(10, $row_h, 'No', 1, 0, 'C');
+    $pdf->Cell(80, $row_h, 'Nama Prestasi', 1, 0, 'C');
+    $pdf->Cell(20, $row_h, 'Point', 1, 0, 'C');
+    $pdf->Cell(30, $row_h, 'Tanggal', 1, 0, 'C');
+    $pdf->Cell(30, $row_h, 'Waktu', 1, 1, 'C');
     
     $no = 1;
     foreach($prestasi_data as $p) {
-        $pdf->Cell(10, 6, $no++, 1, 0, 'C');
-        $pdf->Cell(80, 6, substr($p['prestasi_nama'], 0, 35), 1, 0, 'L');
-        $pdf->Cell(20, 6, $p['prestasi_point'], 1, 0, 'C');
-    $pdf->Cell(30, 6, date('d-m-Y', strtotime($p['waktu'])), 1, 0, 'C');
-        $pdf->Cell(30, 6, date('H:i', strtotime($p['waktu'])), 1, 1, 'C');
+        $pdf->Cell(10, $row_h, $no++, 1, 0, 'C');
+        $pdf->Cell(80, $row_h, substr($p['prestasi_nama'], 0, 35), 1, 0, 'L');
+        $pdf->Cell(20, $row_h, $p['prestasi_point'], 1, 0, 'C');
+        $pdf->Cell(30, $row_h, date('d-m-Y', strtotime($p['waktu'])), 1, 0, 'C');
+        $pdf->Cell(30, $row_h, date('H:i', strtotime($p['waktu'])), 1, 1, 'C');
     }
     
     $pdf->SetFont('Arial', 'B', 10);
-    $pdf->Cell(90, 6, 'TOTAL PRESTASI', 1, 0, 'R');
-    $pdf->Cell(20, 6, $total_prestasi, 1, 0, 'C');
-    $pdf->Cell(60, 6, '', 1, 1, 'C');
+    $pdf->Cell(90, $row_h, 'TOTAL PRESTASI', 1, 0, 'R');
+    $pdf->Cell(20, $row_h, $total_prestasi, 1, 0, 'C');
+    $pdf->Cell(60, $row_h, '', 1, 1, 'C');
 } else {
-    $pdf->Cell(0, 6, 'Tidak ada data prestasi', 1, 1, 'C');
+    $pdf->Cell(0, $row_h, 'Tidak ada data prestasi', 1, 1, 'C');
 }
 
-$pdf->Ln(3);
+$pdf->Ln($section_gap);
 
 // Data Pelanggaran
 $pdf->SetFont('Arial', 'B', 12);
@@ -245,30 +265,38 @@ $pdf->Cell(0, 8, 'DATA PELANGGARAN', 0, 1, 'L');
 $pdf->SetFont('Arial', '', 10);
 
 if (!empty($pelanggaran_data)) {
-    $pdf->Cell(10, 6, 'No', 1, 0, 'C');
-    $pdf->Cell(80, 6, 'Nama Pelanggaran', 1, 0, 'C');
-    $pdf->Cell(20, 6, 'Point', 1, 0, 'C');
-    $pdf->Cell(30, 6, 'Tanggal', 1, 0, 'C');
-    $pdf->Cell(30, 6, 'Waktu', 1, 1, 'C');
+    $pdf->Cell(10, $row_h, 'No', 1, 0, 'C');
+    $pdf->Cell(80, $row_h, 'Nama Pelanggaran', 1, 0, 'C');
+    $pdf->Cell(20, $row_h, 'Point', 1, 0, 'C');
+    $pdf->Cell(30, $row_h, 'Tanggal', 1, 0, 'C');
+    $pdf->Cell(30, $row_h, 'Waktu', 1, 1, 'C');
     
     $no = 1;
     foreach($pelanggaran_data as $pl) {
-        $pdf->Cell(10, 6, $no++, 1, 0, 'C');
-        $pdf->Cell(80, 6, substr($pl['pelanggaran_nama'], 0, 35), 1, 0, 'L');
-        $pdf->Cell(20, 6, $pl['pelanggaran_point'], 1, 0, 'C');
-    $pdf->Cell(30, 6, date('d-m-Y', strtotime($pl['waktu'])), 1, 0, 'C');
-        $pdf->Cell(30, 6, date('H:i', strtotime($pl['waktu'])), 1, 1, 'C');
+        $pdf->Cell(10, $row_h, $no++, 1, 0, 'C');
+        $pdf->Cell(80, $row_h, substr($pl['pelanggaran_nama'], 0, 35), 1, 0, 'L');
+        $pdf->Cell(20, $row_h, $pl['pelanggaran_point'], 1, 0, 'C');
+        $pdf->Cell(30, $row_h, date('d-m-Y', strtotime($pl['waktu'])), 1, 0, 'C');
+        $pdf->Cell(30, $row_h, date('H:i', strtotime($pl['waktu'])), 1, 1, 'C');
     }
     
     $pdf->SetFont('Arial', 'B', 10);
-    $pdf->Cell(90, 6, 'TOTAL PELANGGARAN', 1, 0, 'R');
-    $pdf->Cell(20, 6, $total_pelanggaran, 1, 0, 'C');
-    $pdf->Cell(60, 6, '', 1, 1, 'C');
+    $pdf->Cell(90, $row_h, 'TOTAL PELANGGARAN', 1, 0, 'R');
+    $pdf->Cell(20, $row_h, $total_pelanggaran, 1, 0, 'C');
+    $pdf->Cell(60, $row_h, '', 1, 1, 'C');
 } else {
-    $pdf->Cell(0, 6, 'Tidak ada data pelanggaran', 1, 1, 'C');
+    $pdf->Cell(0, $row_h, 'Tidak ada data pelanggaran', 1, 1, 'C');
 }
 
-$pdf->Ln(5);
+// Cadangkan ruang footer agar RINGKASAN + TTD tidak terpotong di tengah halaman
+$footer_h = $footer_gap + 8 + (3 * 6) + $footer_gap + 6 + $footer_gap + 6 + $sig_gap + 6 + 6 + 3 + 6 + $sig_gap + 6;
+$bottom = $pdf->GetPageHeight() - 12;
+if ($pdf->GetY() + $footer_h > $bottom) {
+    $pdf->AddPage();
+}
+$pdf->SetAutoPageBreak(false);
+
+$pdf->Ln($footer_gap);
 
 // Ringkasan
 $pdf->SetFont('Arial', 'B', 12);
@@ -287,18 +315,18 @@ $pdf->Cell(40, 6, 'Point Bersih', 0, 0, 'L');
 $pdf->Cell(5, 6, ':', 0, 0, 'C');
 $pdf->Cell(0, 6, ($total_prestasi - $total_pelanggaran), 0, 1, 'L');
 
-$pdf->Ln(5);
+$pdf->Ln($footer_gap);
 
 // Tanda Tangan
 $pdf->SetFont('Arial', '', 11);
 // Posisi tanggal di sebelah kanan
 $pdf->Cell(0, 6, $config['kota'] . ', ' . format_tanggal_id(time()), 0, 1, 'R');
-$pdf->Ln(5);
+$pdf->Ln($footer_gap);
 
 // Tanda Tangan Guru BK dan Waka (Baris Pertama)
 $pdf->Cell(95, 6, 'Guru BK', 0, 0, 'C');
 $pdf->Cell(95, 6, 'Waka Kesiswaan', 0, 1, 'C');
-$pdf->Ln(12);
+$pdf->Ln($sig_gap);
 
 $pdf->SetFont('Arial', 'B', 11);
 $pdf->Cell(95, 6, $config['nama_guru_bk'], 0, 0, 'C');
@@ -312,12 +340,13 @@ $pdf->Ln(3);
 // Tanda Tangan Kepala (Baris Kedua - Tengah) - Label dinamis berdasarkan jenis institusi
 $kepala_label = ($config['jenis_institusi'] == 'Sekolah') ? 'Kepala Sekolah' : 'Kepala Madrasah';
 $pdf->Cell(0, 6, $kepala_label, 0, 1, 'C');
-$pdf->Ln(12);
+$pdf->Ln($sig_gap);
 
 $pdf->SetFont('Arial', 'B', 11);
 $pdf->Cell(0, 6, $config['nama_kepala'], 0, 1, 'C');
 
 $pdf->SetFont('Arial', '', 10);
+$pdf->SetAutoPageBreak(true, 12);
 
 // Output PDF
 $pdf->Output('Raport_' . $siswa['siswa_nama'] . '_' . date('Y-m-d') . '.pdf', 'D');
